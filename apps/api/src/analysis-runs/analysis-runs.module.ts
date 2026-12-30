@@ -49,6 +49,8 @@ import { ConfigService } from '@nestjs/config';
 import { LocalGitRepositorySource } from './tools/local-git-repository-source.service.js';
 import { LocalAnalysisController } from './local-analysis.controller.js';
 import { LocalAnalysisService } from './local-analysis.service.js';
+import { OUTBOX_REPOSITORY } from '../outbox/repositories/outbox.repository.interface.js';
+import { PostgresOutboxRepository } from '../outbox/repositories/postgres-outbox.repository.js';
 
 @Module({
   imports: [
@@ -104,6 +106,10 @@ import { LocalAnalysisService } from './local-analysis.service.js';
     {
       provide: TRACE_EVENT_REPOSITORY,
       useClass: PostgresTraceEventRepository,
+    },
+    {
+      provide: OUTBOX_REPOSITORY,
+      useClass: PostgresOutboxRepository,
     },
     AnalysisQueueService,
     AnalysisProcessor,
