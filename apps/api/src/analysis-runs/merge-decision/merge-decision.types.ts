@@ -13,6 +13,7 @@ export const MERGE_DECISION_REASON_CODES = [
   'UNREVIEWED_CRITICAL_FINDING',
   'HIGH_CONFIDENCE_HIGH_FINDING',
   'RISK_SCORE_REVIEW_THRESHOLD',
+  'REQUIRED_QUALITY_GATE_FAILED',
 ] as const;
 
 export type MergeDecisionReasonCode =
@@ -23,6 +24,7 @@ export type MergeDecisionReason = {
   message: string;
   findingId?: string;
   agentType?: AgentType;
+  qualityGateId?: string;
 };
 
 export type AgentCoverage = {
@@ -33,6 +35,7 @@ export type AgentCoverage = {
 export type MergeDecisionInput = {
   findings: EffectiveFinding[];
   agentCoverage: AgentCoverage[];
+  qualityGates?: import('../types/analysis-run.type.js').QualityGateResult[];
 };
 
 export type MergeAssessmentSummary = {

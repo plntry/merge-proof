@@ -1,14 +1,14 @@
 import type {
   GetChangedFilesInput,
   GetFileContentInput,
-  GetPrMetadataInput,
+  GetChangeMetadataInput,
   SearchRepositoryInput,
 } from './tool.schemas.js';
 import type { ToolErrorCode } from './tool.errors.js';
 import type { AgentType } from '../agents/analysis-agent.types.js';
 
 export const TOOL_NAMES = [
-  'getPRMetadata',
+  'getChangeMetadata',
   'getChangedFiles',
   'getFileContent',
   'searchRepository',
@@ -16,14 +16,14 @@ export const TOOL_NAMES = [
 
 export type ToolName = (typeof TOOL_NAMES)[number];
 
-export type PrMetadata = {
+export type ChangeMetadata = {
   repository: string;
-  pullRequestNumber: number;
+  source: string;
   title: string;
   description: string | null;
-  author: string;
-  baseBranch: string;
-  headBranch: string;
+  author?: string;
+  baseRef?: string;
+  headRef?: string;
 };
 
 export type ChangedFile = {
@@ -45,14 +45,14 @@ export type RepositorySearchResult = {
 };
 
 export type ToolInputByName = {
-  getPRMetadata: GetPrMetadataInput;
+  getChangeMetadata: GetChangeMetadataInput;
   getChangedFiles: GetChangedFilesInput;
   getFileContent: GetFileContentInput;
   searchRepository: SearchRepositoryInput;
 };
 
 export type ToolOutputByName = {
-  getPRMetadata: PrMetadata;
+  getChangeMetadata: ChangeMetadata;
   getChangedFiles: ChangedFile[];
   getFileContent: FileContent;
   searchRepository: RepositorySearchResult[];
@@ -62,8 +62,7 @@ export type ToolExecutionContext = {
   analysisRunId: string;
   agentRunId: string;
   agentType: AgentType;
-  repository: string;
-  pullRequestNumber: number;
+  changeContext: import('../types/analysis-run.type.js').ChangeContext;
 };
 
 export type ToolExecutionResult<T = unknown> =

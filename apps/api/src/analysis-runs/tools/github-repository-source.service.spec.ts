@@ -10,6 +10,7 @@ const pullRequest = {
   base: { ref: 'main' },
   head: { ref: 'feature/guarded-review', sha: 'head-sha-123' },
 };
+const prContext = { source: 'pull_request' as const, repository: 'team/repo', pullRequestNumber: 12 };
 
 function response(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status });
@@ -30,14 +31,14 @@ describe('GitHubRepositorySource', () => {
     vi.stubGlobal('fetch', fetchMock);
     const source = createSource();
 
-    await expect(source.getPrMetadata({ repository: 'team/repo', pullRequestNumber: 12 })).resolves.toEqual({
+    await expect(source.getChangeMetadata(prContext, {})).resolves.toEqual({
       repository: 'team/repo',
-      pullRequestNumber: 12,
+      source: 'pull_request',
       title: pullRequest.title,
       description: pullRequest.body,
       author: 'reviewer',
-      baseBranch: 'main',
-      headBranch: 'feature/guarded-review',
+      baseRef: 'main',
+      headRef: 'feature/guarded-review',
     });
     expect(fetchMock.mock.calls[0][0]).toBe('https://api.github.test/repos/team/repo/pulls/12');
     expect(fetchMock.mock.calls[0][1].headers.authorization).toBe('Bearer test-github-token');
@@ -55,7 +56,7 @@ describe('GitHubRepositorySource', () => {
       return Promise.resolve(response(pages[page - 1]));
     });
     vi.stubGlobal('fetch', fetchMock);
-    const files = await createSource().getChangedFiles({ repository: 'team/repo', pullRequestNumber: 12 });
+    const files = await createSource().getChangedFiles(prContext, {});
 
     expect(fetchMock).toHaveBeenCalledTimes(4);
     expect(files).toHaveLength(TOOL_LIMITS.maxChangedFiles);
@@ -70,10 +71,7 @@ describe('GitHubRepositorySource', () => {
       .mockResolvedValueOnce(response(pullRequest))
       .mockResolvedValueOnce(response({ content: fileBody, encoding: 'base64' }));
     vi.stubGlobal('fetch', fetchMock);
-    const file = await createSource().getFileContent(
-      { repository: 'team/repo', path: 'src/review.ts' },
-      12,
-    );
+    const file = await createSource().getFileContent(prContext, { path: 'src/review.ts' });
 
     expect(new URL(fetchMock.mock.calls[1][0]).searchParams.get('ref')).toBe('head-sha-123');
     expect(file.content).toHaveLength(TOOL_LIMITS.maxFileContentLength);
@@ -86,7 +84,7 @@ describe('GitHubRepositorySource', () => {
     }));
     const fetchMock = vi.fn().mockResolvedValue(response({ items }));
     vi.stubGlobal('fetch', fetchMock);
-    const results = await createSource().searchRepository({ repository: 'team/repo', query: 'permission' });
+    const results = await createSource().searchRepository(prContext, { query: 'permission' });
 
     expect(results).toHaveLength(TOOL_LIMITS.maxSearchResults);
     expect(results[0]).toMatchObject({ line: null, snippet: 'line with permission 0' });
@@ -95,17 +93,17 @@ describe('GitHubRepositorySource', () => {
 
   it('maps missing resources, authorization failures, and timeouts to controlled errors', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(response({}, 404)));
-    await expect(createSource().getPrMetadata({ repository: 'team/repo', pullRequestNumber: 12 }))
+    await expect(createSource().getChangeMetadata(prContext, {}))
       .rejects.toMatchObject({ code: 'pull_request_not_found' });
 
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(response({}, 403)));
-    await expect(createSource().getPrMetadata({ repository: 'team/repo', pullRequestNumber: 12 }))
+    await expect(createSource().getChangeMetadata(prContext, {}))
       .rejects.toMatchObject({ code: 'provider_failure' });
 
     const timeout = new Error('private socket detail');
     timeout.name = 'TimeoutError';
     vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(timeout));
-    await expect(createSource().getPrMetadata({ repository: 'team/repo', pullRequestNumber: 12 }))
+    await expect(createSource().getChangeMetadata(prContext, {}))
       .rejects.toMatchObject({ code: 'timeout', message: 'GitHub did not respond before the request deadline.' });
   });
 
@@ -113,9 +111,9 @@ describe('GitHubRepositorySource', () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
     const source = createSource();
-    await expect(source.getPrMetadata({ repository: 'team/repo/extra', pullRequestNumber: 12 }))
+    await expect(source.getChangeMetadata({ ...prContext, repository: 'team/repo/extra' }, {}))
       .rejects.toMatchObject({ code: 'invalid_arguments' });
-    await expect(source.getFileContent({ repository: 'team/repo', path: '../secret' }, 12))
+    await expect(source.getFileContent(prContext, { path: '../secret' }))
       .rejects.toMatchObject({ code: 'invalid_arguments' });
     expect(fetchMock).not.toHaveBeenCalled();
   });

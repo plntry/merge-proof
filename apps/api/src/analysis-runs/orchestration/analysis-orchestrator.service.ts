@@ -149,8 +149,7 @@ export class AnalysisOrchestrator {
       const output = await agent.run({
         analysisRunId: context.analysisRunId,
         agentRunId: agentRun.id,
-        repository: context.repository,
-        pullRequestNumber: context.pullRequestNumber,
+        changeContext: context.changeContext,
       });
       const completedAgentRun = await this.agentRunRepository.markCompleted(
         agentRun.id,

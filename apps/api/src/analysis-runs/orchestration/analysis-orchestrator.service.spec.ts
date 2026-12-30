@@ -30,6 +30,8 @@ describe('AnalysisOrchestrator', () => {
     reviewId: 'review-id',
     repository: 'merge-proof',
     pullRequestNumber: 42,
+    changeContext: { source: 'pull_request' as const, repository: 'merge-proof', pullRequestNumber: 42 },
+    qualityGates: [],
   };
 
   beforeAll(() => {
@@ -304,10 +306,7 @@ describe('AnalysisOrchestrator', () => {
       agent(
         'requirements',
         vi.fn(async () => {
-          const metadata = await source.getPrMetadata({
-            repository: 'merge-proof',
-            pullRequestNumber: 42,
-          });
+          const metadata = await source.getChangeMetadata(context.changeContext, {});
           expect(metadata.description).toContain('successfully created');
           return finding('Credit consumption contradicts the requirement');
         }),
@@ -315,10 +314,7 @@ describe('AnalysisOrchestrator', () => {
       agent(
         'security',
         vi.fn(async () => {
-          const controller = await source.getFileContent({
-            repository: 'merge-proof',
-            path: 'src/reviews/reviews.controller.ts',
-          });
+          const controller = await source.getFileContent(context.changeContext, { path: 'src/reviews/reviews.controller.ts' });
           expect(controller.content).toContain('reviewsService.create(dto)');
           return finding('Organization access is not enforced');
         }),
@@ -326,10 +322,7 @@ describe('AnalysisOrchestrator', () => {
       agent(
         'architecture',
         vi.fn(async () => {
-          const service = await source.getFileContent({
-            repository: 'merge-proof',
-            path: 'src/reviews/reviews.service.ts',
-          });
+          const service = await source.getFileContent(context.changeContext, { path: 'src/reviews/reviews.service.ts' });
           expect(service.content.indexOf('consumeCredit')).toBeLessThan(
             service.content.indexOf('reviewRepository.save'),
           );
@@ -339,10 +332,7 @@ describe('AnalysisOrchestrator', () => {
       agent(
         'tests',
         vi.fn(async () => {
-          const tests = await source.getFileContent({
-            repository: 'merge-proof',
-            path: 'src/reviews/reviews.service.spec.ts',
-          });
+          const tests = await source.getFileContent(context.changeContext, { path: 'src/reviews/reviews.service.spec.ts' });
           expect(tests.content).not.toContain('reviewRepository.save');
           return finding('Save-failure credit behavior is untested');
         }),

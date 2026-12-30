@@ -3,13 +3,13 @@ import type { AgentType } from './analysis-agent.types.js';
 
 export const AGENT_ALLOWED_TOOLS = {
   requirements: [
-    'getPRMetadata',
+    'getChangeMetadata',
     'getChangedFiles',
     'getFileContent',
     'searchRepository',
   ],
   security: [
-    'getPRMetadata',
+    'getChangeMetadata',
     'getChangedFiles',
     'getFileContent',
     'searchRepository',
@@ -20,7 +20,7 @@ export const AGENT_ALLOWED_TOOLS = {
     'searchRepository',
   ],
   tests: [
-    'getPRMetadata',
+    'getChangeMetadata',
     'getChangedFiles',
     'getFileContent',
     'searchRepository',

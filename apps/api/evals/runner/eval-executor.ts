@@ -24,6 +24,7 @@ import type {
 } from '../../src/analysis-runs/tools/audit/tool-call.types.js';
 import { ToolRegistry } from '../../src/analysis-runs/tools/tool-registry.service.js';
 import type { ToolName } from '../../src/analysis-runs/tools/tool.types.js';
+import type { ChangeContext } from '../../src/analysis-runs/types/analysis-run.type.js';
 import type { TraceEventRepository } from '../../src/analysis-runs/tracing/repositories/trace-event-repository.interface.js';
 import { TraceRecorder } from '../../src/analysis-runs/tracing/trace-recorder.service.js';
 import type {
@@ -46,7 +47,12 @@ export async function executeEvalCase(
   const traceRecorder = new TraceRecorder(traceRepository);
   const toolRepository = new MemoryToolRepository();
   const source = createSource(evalCase);
-  const toolRegistry = new ToolRegistry(source, toolRepository, traceRecorder);
+  const toolRegistry = new ToolRegistry(
+    source,
+    {} as never,
+    toolRepository,
+    traceRecorder,
+  );
   const fakeOpenAi = new FixtureOpenAi(evalCase);
   const runner = new ToolCallingAgentRunner(
     fakeOpenAi.client,
@@ -81,8 +87,7 @@ export async function executeEvalCase(
     const output = await agent.run({
       analysisRunId: `${evalCase.id}-analysis`,
       agentRunId,
-      repository: 'merge-proof-eval',
-      pullRequestNumber: 42,
+      changeContext: createChangeContext(evalCase),
     });
     outputs[agent.type] = output;
     await projection.projectAgentOutput(
@@ -199,33 +204,28 @@ class FixtureOpenAi {
   }
 
   private toolArguments(toolName: ToolName) {
-    if (toolName === 'getPRMetadata' || toolName === 'getChangedFiles') {
-      return { repository: 'merge-proof-eval', pullRequestNumber: 42 };
-    }
+    if (toolName === 'getChangeMetadata' || toolName === 'getChangedFiles') return {};
     if (toolName === 'getFileContent') {
-      return {
-        repository: 'merge-proof-eval',
-        path: this.evalCase.repositoryContext.changedFiles[0],
-      };
+      return { path: this.evalCase.repositoryContext.changedFiles[0] };
     }
-    return { repository: 'merge-proof-eval', query: 'authorization' };
+    return { query: 'authorization' };
   }
 }
 
 function createSource(evalCase: EvalCase): RepositorySource {
   return {
-    async getPrMetadata() {
+    async getChangeMetadata(context) {
       return {
-        repository: 'merge-proof-eval',
-        pullRequestNumber: 42,
+        repository: context.repository,
+        source: context.source,
         title: evalCase.repositoryContext.title,
         description: evalCase.repositoryContext.description,
         author: 'fixture',
-        baseBranch: 'main',
-        headBranch: evalCase.id,
+        baseRef: context.baseRef,
+        headRef: context.headRef,
       };
     },
-    async getChangedFiles() {
+    async getChangedFiles(context) {
       return evalCase.repositoryContext.changedFiles.map((path) => ({
         path,
         status: 'modified' as const,
@@ -233,7 +233,7 @@ function createSource(evalCase: EvalCase): RepositorySource {
         deletions: 2,
       }));
     },
-    async getFileContent(input) {
+    async getFileContent(_context, input) {
       return {
         path: input.path,
         content: evalCase.repositoryContext.description,
@@ -242,6 +242,24 @@ function createSource(evalCase: EvalCase): RepositorySource {
     async searchRepository() {
       return [];
     },
+  };
+}
+
+function createChangeContext(evalCase: EvalCase): ChangeContext {
+  return {
+    source: 'pull_request',
+    repository: 'merge-proof-eval',
+    baseRef: 'main',
+    headRef: evalCase.id,
+    title: evalCase.repositoryContext.title,
+    description: evalCase.repositoryContext.description,
+    pullRequestNumber: 42,
+    changedFiles: evalCase.repositoryContext.changedFiles.map((path) => ({
+      path,
+      status: 'modified',
+      additions: 10,
+      deletions: 2,
+    })),
   };
 }
 

@@ -2,17 +2,6 @@ import { z } from 'zod';
 
 import { TOOL_LIMITS } from './tool.constants.js';
 
-const repositorySchema = z
-  .string()
-  .trim()
-  .min(1, 'repository cannot be empty')
-  .max(TOOL_LIMITS.maxRepositoryLength);
-
-const pullRequestNumberSchema = z
-  .number()
-  .int('pullRequestNumber must be an integer')
-  .positive('pullRequestNumber must be positive');
-
 export const repositoryPathSchema = z
   .string()
   .trim()
@@ -33,25 +22,18 @@ export const repositoryPathSchema = z
     }
   });
 
-export const getPrMetadataInputSchema = z
-  .object({
-    repository: repositorySchema,
-    pullRequestNumber: pullRequestNumberSchema,
-  })
-  .strict();
+export const getChangeMetadataInputSchema = z.object({}).strict();
 
-export const getChangedFilesInputSchema = getPrMetadataInputSchema;
+export const getChangedFilesInputSchema = z.object({}).strict();
 
 export const getFileContentInputSchema = z
   .object({
-    repository: repositorySchema,
     path: repositoryPathSchema,
   })
   .strict();
 
 export const searchRepositoryInputSchema = z
   .object({
-    repository: repositorySchema,
     query: z
       .string()
       .trim()
@@ -60,7 +42,7 @@ export const searchRepositoryInputSchema = z
   })
   .strict();
 
-export type GetPrMetadataInput = z.infer<typeof getPrMetadataInputSchema>;
+export type GetChangeMetadataInput = z.infer<typeof getChangeMetadataInputSchema>;
 export type GetChangedFilesInput = z.infer<
   typeof getChangedFilesInputSchema
 >;

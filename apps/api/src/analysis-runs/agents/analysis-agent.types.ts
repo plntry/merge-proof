@@ -30,6 +30,5 @@ export type AgentAnalysisResult = {
 export type AgentExecutionContext = {
   analysisRunId: string;
   agentRunId: string;
-  repository: string;
-  pullRequestNumber: number;
+  changeContext: import('../types/analysis-run.type.js').ChangeContext;
 };

@@ -1,7 +1,7 @@
 import type { EvalCase } from '../eval.types.js';
 
 const emptyAgents = () => ({
-  requirements: { findings: [], tools: ['getPRMetadata'] as const },
+  requirements: { findings: [], tools: ['getChangeMetadata'] as const },
   security: { findings: [], tools: ['getChangedFiles'] as const },
   architecture: { findings: [], tools: ['getChangedFiles'] as const },
   tests: { findings: [], tools: ['getChangedFiles'] as const },
@@ -19,7 +19,7 @@ export const GOLDEN_EVAL_CASES: EvalCase[] = [
     agents: {
       ...emptyAgents(),
       requirements: {
-        tools: ['getPRMetadata', 'getFileContent'],
+        tools: ['getChangeMetadata', 'getFileContent'],
         findings: [
           {
             title: 'Organization credit requirement is not enforced',
@@ -35,7 +35,7 @@ export const GOLDEN_EVAL_CASES: EvalCase[] = [
         requirements: {
           findingCount: 1,
           minimumSeverity: 'medium',
-          requiredTools: ['getPRMetadata'],
+          requiredTools: ['getChangeMetadata'],
         },
       },
       mergeDecision: 'ready',

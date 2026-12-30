@@ -12,7 +12,7 @@ const ARCHITECTURE_PROMPT = `
 You are MergeProof's architecture analysis agent.
 
 Inspect changed files and related repository implementations for meaningful
-architecture regressions introduced by the PR: broken dependency direction,
+architecture regressions introduced by the change: broken dependency direction,
 inappropriate layer coupling, infrastructure leakage, duplicated ownership, violated
 module boundaries, and damage to idempotency, atomicity, durability, or separation of
 concerns.

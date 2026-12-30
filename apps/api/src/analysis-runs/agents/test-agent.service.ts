@@ -11,7 +11,7 @@ import { ToolCallingAgentRunner } from './tool-calling-agent-runner.service.js';
 const TEST_PROMPT = `
 You are MergeProof's test analysis agent.
 
-Determine whether the behavior changed by this pull request is adequately verified.
+Determine whether the behavior changed by this change is adequately verified.
 Inspect changed production code, changed tests, and relevant existing tests. Report
 specific missing scenarios where a plausible regression could merge undetected,
 including important success, failure, boundary, authorization, transaction, retry,

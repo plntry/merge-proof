@@ -9,9 +9,12 @@ import type {
 
 type AnalysisReviewContextRow = {
   analysis_run_id: string;
-  review_id: string;
-  repository: string;
-  pull_request_number: number;
+  review_id: string | null;
+  repository: string | null;
+  pull_request_number: number | null;
+  source_type: AnalysisReviewContext['changeContext']['source'];
+  change_context: AnalysisReviewContext['changeContext'] | null;
+  quality_gates: AnalysisReviewContext['qualityGates'];
 };
 
 @Injectable()
@@ -31,9 +34,12 @@ export class PostgresAnalysisContextRepository
          analysis_runs.id AS analysis_run_id,
          reviews.id AS review_id,
          reviews.repository,
-         reviews.pull_request_number
+         reviews.pull_request_number,
+         analysis_runs.source_type,
+         analysis_runs.change_context,
+         analysis_runs.quality_gates
        FROM analysis_runs
-       INNER JOIN reviews ON reviews.id = analysis_runs.review_id
+       LEFT JOIN reviews ON reviews.id = analysis_runs.review_id
        WHERE analysis_runs.id = $1;`,
       [analysisRunId],
     );
@@ -44,11 +50,18 @@ export class PostgresAnalysisContextRepository
       return undefined;
     }
 
+    const changeContext = row.change_context ?? {
+      source: 'pull_request' as const,
+      repository: row.repository ?? 'unknown',
+      pullRequestNumber: row.pull_request_number ?? undefined,
+    };
     return {
       analysisRunId: row.analysis_run_id,
       reviewId: row.review_id,
-      repository: row.repository,
-      pullRequestNumber: row.pull_request_number,
+      repository: changeContext.repository,
+      pullRequestNumber: changeContext.pullRequestNumber,
+      changeContext: { ...changeContext, source: row.source_type },
+      qualityGates: row.quality_gates ?? [],
     };
   }
 }

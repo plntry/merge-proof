@@ -27,7 +27,14 @@ export class MergeDecisionEngine {
     );
     const riskScore = Math.round(Math.min(100, Math.max(0, rawRisk)));
     const summary = this.summarize(input.findings, coverage);
-    const blockingReasons = this.blockingReasons(activeFindings, riskScore);
+    const gateReasons = (input.qualityGates ?? [])
+      .filter((gate) => gate.required && gate.status !== 'passed')
+      .map((gate) => ({
+        code: 'REQUIRED_QUALITY_GATE_FAILED' as const,
+        qualityGateId: gate.id,
+        message: `Required quality gate ${gate.id} did not pass (${gate.status}).`,
+      }));
+    const blockingReasons = [...this.blockingReasons(activeFindings, riskScore), ...gateReasons];
 
     if (blockingReasons.length > 0) {
       return {

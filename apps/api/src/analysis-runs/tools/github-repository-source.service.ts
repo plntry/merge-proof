@@ -7,15 +7,16 @@ import { repositoryPathSchema } from './tool.schemas.js';
 import type {
   GetChangedFilesInput,
   GetFileContentInput,
-  GetPrMetadataInput,
+  GetChangeMetadataInput,
   SearchRepositoryInput,
 } from './tool.schemas.js';
 import type {
   ChangedFile,
   FileContent,
-  PrMetadata,
+  ChangeMetadata,
   RepositorySearchResult,
 } from './tool.types.js';
+import type { ChangeContext } from '../types/analysis-run.type.js';
 
 type GithubPullRequest = {
   title: string;
@@ -54,17 +55,19 @@ export class GitHubRepositorySource implements RepositorySource {
     this.token = config.get<string>('GITHUB_TOKEN') ?? '';
   }
 
-  async getPrMetadata(input: GetPrMetadataInput): Promise<PrMetadata> {
-    const { pullRequest } = await this.getPullRequest(input.repository, input.pullRequestNumber);
-    return this.toMetadata(input.repository, input.pullRequestNumber, pullRequest);
+  async getChangeMetadata(context: ChangeContext, _input: GetChangeMetadataInput): Promise<ChangeMetadata> {
+    const number = this.pullRequestNumber(context);
+    const { pullRequest } = await this.getPullRequest(context.repository, number);
+    return this.toMetadata(context.repository, pullRequest);
   }
 
-  async getChangedFiles(input: GetChangedFilesInput): Promise<ChangedFile[]> {
-    const repository = this.repositoryPath(input.repository);
+  async getChangedFiles(context: ChangeContext, _input: GetChangedFilesInput): Promise<ChangedFile[]> {
+    const repository = this.repositoryPath(context.repository);
+    const number = this.pullRequestNumber(context);
     const files: ChangedFile[] = [];
     for (let page = 1; page <= MAX_GITHUB_PAGES && files.length < TOOL_LIMITS.maxChangedFiles; page += 1) {
       const items = await this.request<GithubChangedFile[]>(
-        `/repos/${repository}/pulls/${input.pullRequestNumber}/files?per_page=${PAGE_SIZE}&page=${page}`,
+        `/repos/${repository}/pulls/${number}/files?per_page=${PAGE_SIZE}&page=${page}`,
         'pull_request_not_found',
       );
       files.push(...items.map((item) => ({
@@ -78,12 +81,12 @@ export class GitHubRepositorySource implements RepositorySource {
     return files.slice(0, TOOL_LIMITS.maxChangedFiles);
   }
 
-  async getFileContent(input: GetFileContentInput, pullRequestNumber?: number): Promise<FileContent> {
-    const repository = this.repositoryPath(input.repository);
+  async getFileContent(context: ChangeContext, input: GetFileContentInput): Promise<FileContent> {
+    const repository = this.repositoryPath(context.repository);
     const safePath = this.pathSegments(input.path);
     let ref: string | undefined;
-    if (pullRequestNumber !== undefined) {
-      const { pullRequest } = await this.getPullRequest(input.repository, pullRequestNumber);
+    if (context.source === 'pull_request') {
+      const { pullRequest } = await this.getPullRequest(context.repository, this.pullRequestNumber(context));
       ref = pullRequest.head.sha;
     }
     const query = ref ? `?ref=${encodeURIComponent(ref)}` : '';
@@ -100,9 +103,9 @@ export class GitHubRepositorySource implements RepositorySource {
     return { path: input.path, content };
   }
 
-  async searchRepository(input: SearchRepositoryInput): Promise<RepositorySearchResult[]> {
-    this.repositoryPath(input.repository);
-    const query = encodeURIComponent(`${input.query} repo:${input.repository}`);
+  async searchRepository(context: ChangeContext, input: SearchRepositoryInput): Promise<RepositorySearchResult[]> {
+    this.repositoryPath(context.repository);
+    const query = encodeURIComponent(`${input.query} repo:${context.repository}`);
     const result = await this.request<{ items: GithubSearchItem[] }>(
       `/search/code?q=${query}&per_page=${TOOL_LIMITS.maxSearchResults}`,
       'repository_not_found',
@@ -128,16 +131,21 @@ export class GitHubRepositorySource implements RepositorySource {
     return { pullRequest };
   }
 
-  private toMetadata(repository: string, number: number, pr: GithubPullRequest): PrMetadata {
+  private toMetadata(repository: string, pr: GithubPullRequest): ChangeMetadata {
     return {
       repository,
-      pullRequestNumber: number,
+      source: 'pull_request',
       title: pr.title,
       description: pr.body,
       author: pr.user?.login ?? 'unknown',
-      baseBranch: pr.base.ref,
-      headBranch: pr.head.ref,
+      baseRef: pr.base.ref,
+      headRef: pr.head.ref,
     };
+  }
+
+  private pullRequestNumber(context: ChangeContext): number {
+    if (context.source !== 'pull_request' || !context.pullRequestNumber) throw new ToolExecutionError('invalid_arguments', 'This GitHub source requires pull request context.');
+    return context.pullRequestNumber;
   }
 
   private repositoryPath(repository: string): string {

@@ -10,13 +10,16 @@ import type { Pool, PoolClient } from 'pg';
 
 type AnalysisRunRow = {
   id: string;
-  review_id: string;
+  review_id: string | null;
   status: AnalysisRunStatus;
   attempt_count: number;
   created_at: Date;
   started_at: Date | null;
   completed_at: Date | null;
   error_message: string | null;
+  source_type: AnalysisRun['sourceType'];
+  change_context: AnalysisRun['changeContext'];
+  quality_gates: AnalysisRun['qualityGates'];
 };
 
 @Injectable()
@@ -30,6 +33,9 @@ export class PostgresAnalysisRunRepository implements AnalysisRunRepository {
     return {
       id: row.id,
       reviewId: row.review_id,
+      sourceType: row.source_type ?? 'pull_request',
+      changeContext: row.change_context ?? null,
+      qualityGates: row.quality_gates ?? [],
       status: row.status,
       attemptCount: row.attempt_count,
       createdAt: row.created_at,
@@ -49,11 +55,14 @@ export class PostgresAnalysisRunRepository implements AnalysisRunRepository {
       `INSERT INTO analysis_runs (
         id,
         review_id,
-        status
+        status,
+        source_type,
+        change_context,
+        quality_gates
       )
-      VALUES ($1, $2, $3)
+      VALUES ($1, $2, $3, $4, $5, $6)
       RETURNING *;`,
-      [analysisRun.id, analysisRun.reviewId, analysisRun.status],
+      [analysisRun.id, analysisRun.reviewId, analysisRun.status, analysisRun.sourceType ?? 'pull_request', analysisRun.changeContext ? JSON.stringify(analysisRun.changeContext) : null, JSON.stringify(analysisRun.qualityGates ?? [])],
     );
 
     const row = result.rows[0];

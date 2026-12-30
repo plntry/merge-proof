@@ -124,6 +124,26 @@ describe('MergeDecisionEngine', () => {
     );
   });
 
+  it('blocks on any required gate that did not pass', () => {
+    const result = engine.evaluate({
+      findings: [],
+      agentCoverage: agentCoverage(),
+      qualityGates: [{ id: 'api-tests', category: 'test', required: true, status: 'error', durationMs: 10, summary: 'timed out' }],
+    });
+    expect(result.decision).toBe('blocked');
+    expect(result.reasons).toContainEqual(expect.objectContaining({ code: 'REQUIRED_QUALITY_GATE_FAILED', qualityGateId: 'api-tests' }));
+  });
+
+  it('keeps optional gate failures informational', () => {
+    const result = engine.evaluate({
+      findings: [],
+      agentCoverage: agentCoverage(),
+      qualityGates: [{ id: 'optional-lint', category: 'lint', required: false, status: 'failed', durationMs: 10, summary: 'failed' }],
+    });
+    expect(result.decision).toBe('ready');
+    expect(result.reasons).toEqual([]);
+  });
+
   it('excludes a human-rejected critical finding', () => {
     const result = engine.evaluate({
       findings: [

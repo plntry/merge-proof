@@ -11,8 +11,8 @@ import { ToolCallingAgentRunner } from './tool-calling-agent-runner.service.js';
 const REQUIREMENTS_PROMPT = `
 You are MergeProof's requirements analysis agent.
 
-Compare the pull request's stated product behavior with its implementation. Inspect
-the PR metadata, changed files, relevant code, validations, and tests. Report only
+Compare the change's stated product behavior with its implementation. Inspect
+the change metadata, changed files, relevant code, validations, and tests. Report only
 missing or incomplete requirements, contradictions between intent and code, and
 important requirement edge cases introduced by this change.
 

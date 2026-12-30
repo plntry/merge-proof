@@ -15,7 +15,7 @@ import {
 import {
   getChangedFilesInputSchema,
   getFileContentInputSchema,
-  getPrMetadataInputSchema,
+  getChangeMetadataInputSchema,
   searchRepositoryInputSchema,
 } from './tool.schemas.js';
 import { TOOL_LIMITS } from './tool.constants.js';
@@ -28,6 +28,7 @@ import {
 } from './tool.types.js';
 import { isToolAllowedForAgent } from '../agents/agent-tool-permissions.js';
 import { TraceRecorder } from '../tracing/trace-recorder.service.js';
+import { LocalGitRepositorySource } from './local-git-repository-source.service.js';
 
 type ToolDefinition = {
   schema: ZodType;
@@ -39,6 +40,7 @@ export class ToolRegistry {
   constructor(
     @Inject(REPOSITORY_SOURCE)
     private readonly repositorySource: RepositorySource,
+    private readonly localGitRepositorySource: LocalGitRepositorySource,
     @Inject(TOOL_CALL_REPOSITORY)
     private readonly toolCallRepository: ToolCallRepository,
     private readonly traceRecorder: TraceRecorder,
@@ -102,8 +104,6 @@ export class ToolRegistry {
           this.formatValidationError(validation.error),
         );
       }
-
-      this.assertScope(context, toolName, validation.data);
 
       const data = await this.executeWithTimeout(
         definition,
@@ -171,23 +171,25 @@ export class ToolRegistry {
   }
 
   private getDefinitions(context: ToolExecutionContext): Record<ToolName, ToolDefinition> {
+    const source = context.changeContext.source === 'pull_request'
+      ? this.repositorySource
+      : this.localGitRepositorySource;
     return {
-      getPRMetadata: {
-        schema: getPrMetadataInputSchema,
-        execute: (input) => this.repositorySource.getPrMetadata(input),
+      getChangeMetadata: {
+        schema: getChangeMetadataInputSchema,
+        execute: (input) => source.getChangeMetadata(context.changeContext, input),
       },
       getChangedFiles: {
         schema: getChangedFilesInputSchema,
-        execute: (input) => this.repositorySource.getChangedFiles(input),
+        execute: (input) => source.getChangedFiles(context.changeContext, input),
       },
       getFileContent: {
         schema: getFileContentInputSchema,
-        execute: (input) =>
-          this.repositorySource.getFileContent(input, context.pullRequestNumber),
+        execute: (input) => source.getFileContent(context.changeContext, input),
       },
       searchRepository: {
         schema: searchRepositoryInputSchema,
-        execute: (input) => this.repositorySource.searchRepository(input),
+        execute: (input) => source.searchRepository(context.changeContext, input),
       },
     };
   }
@@ -253,31 +255,4 @@ export class ToolRegistry {
       .join('; ');
   }
 
-  private assertScope(
-    context: ToolExecutionContext,
-    toolName: ToolName,
-    input: unknown,
-  ): void {
-    const scopedInput = input as {
-      repository: string;
-      pullRequestNumber?: number;
-    };
-
-    if (scopedInput.repository !== context.repository) {
-      throw new ToolExecutionError(
-        'scope_mismatch',
-        'Tool requests must target the repository under review.',
-      );
-    }
-
-    if (
-      (toolName === 'getPRMetadata' || toolName === 'getChangedFiles') &&
-      scopedInput.pullRequestNumber !== context.pullRequestNumber
-    ) {
-      throw new ToolExecutionError(
-        'scope_mismatch',
-        'Tool requests must target the pull request under review.',
-      );
-    }
-  }
 }

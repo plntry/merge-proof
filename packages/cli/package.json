@@ -1,0 +1,12 @@
+{
+  "name": "@mergeproof/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "mergeproof": "./src/main.js"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

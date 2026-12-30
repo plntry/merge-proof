@@ -46,6 +46,9 @@ import { AnalysisLiveController } from './live/analysis-live.controller.js';
 import { AnalysisLiveService } from './live/analysis-live.service.js';
 import { GitHubRepositorySource } from './tools/github-repository-source.service.js';
 import { ConfigService } from '@nestjs/config';
+import { LocalGitRepositorySource } from './tools/local-git-repository-source.service.js';
+import { LocalAnalysisController } from './local-analysis.controller.js';
+import { LocalAnalysisService } from './local-analysis.service.js';
 
 @Module({
   imports: [
@@ -58,6 +61,7 @@ import { ConfigService } from '@nestjs/config';
     AnalysisResultsController,
     AnalysisTraceController,
     AnalysisLiveController,
+    LocalAnalysisController,
   ],
   providers: [
     {
@@ -131,6 +135,8 @@ import { ConfigService } from '@nestjs/config';
     AnalysisTraceService,
     AnalysisLiveService,
     GitHubRepositorySource,
+    LocalGitRepositorySource,
+    LocalAnalysisService,
   ],
   exports: [ANALYSIS_RUN_REPOSITORY, AnalysisQueueService],
 })

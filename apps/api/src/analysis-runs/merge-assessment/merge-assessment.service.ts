@@ -115,6 +115,7 @@ export class MergeAssessmentService {
         this.effectiveFindingService.resolve(finding, review),
       ),
       agentCoverage,
+      qualityGates: analysisRun.qualityGates ?? [],
     });
 
     const assessment = await this.mergeAssessmentRepository.upsert(

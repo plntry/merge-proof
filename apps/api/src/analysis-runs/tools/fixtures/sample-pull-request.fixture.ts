@@ -1,7 +1,8 @@
-import type { ChangedFile, PrMetadata } from '../tool.types.js';
+import type { ChangedFile, ChangeMetadata } from '../tool.types.js';
 
-export const SAMPLE_PR_METADATA: PrMetadata = {
+export const SAMPLE_PR_METADATA: ChangeMetadata & { pullRequestNumber: number; baseBranch: string; headBranch: string } = {
   repository: 'merge-proof',
+  source: 'pull_request',
   pullRequestNumber: 42,
   title: 'Add organization credit validation',
   description:

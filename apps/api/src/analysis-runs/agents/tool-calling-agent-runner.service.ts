@@ -51,7 +51,7 @@ export class ToolCallingAgentRunner {
     let response = await this.request(context, config, requestIndex++, model, {
       model,
       instructions: config.instructions,
-      input: `Analyze repository ${context.repository}, pull request #${context.pullRequestNumber}.`,
+      input: `Analyze the ${context.changeContext.source} change in repository ${context.changeContext.repository}.\nBase: ${context.changeContext.baseRef ?? 'unknown'}\nHead: ${context.changeContext.headRef ?? 'unknown'}\nTitle: ${context.changeContext.title ?? 'not provided'}\nDescription: ${context.changeContext.description ?? 'not provided'}\nRequirements: ${context.changeContext.requirements ?? 'not provided'}`,
       tools,
       tool_choice: 'required',
       text,
@@ -92,8 +92,7 @@ export class ToolCallingAgentRunner {
             analysisRunId: context.analysisRunId,
             agentRunId: context.agentRunId,
             agentType: config.agentType,
-            repository: context.repository,
-            pullRequestNumber: context.pullRequestNumber,
+            changeContext: context.changeContext,
           },
           toolCall.name,
           toolCall.arguments,

@@ -3,22 +3,22 @@ import { zodResponsesFunction } from 'openai/helpers/zod';
 import {
   getChangedFilesInputSchema,
   getFileContentInputSchema,
-  getPrMetadataInputSchema,
+  getChangeMetadataInputSchema,
   searchRepositoryInputSchema,
 } from './tool.schemas.js';
 import type { ToolName } from './tool.types.js';
 
 const TOOL_DEFINITIONS_BY_NAME = {
-  getPRMetadata: zodResponsesFunction({
-    name: 'getPRMetadata',
+  getChangeMetadata: zodResponsesFunction({
+    name: 'getChangeMetadata',
     description:
-      'Read pull request title, description, author, and branch context to understand the requested change.',
-    parameters: getPrMetadataInputSchema,
+      'Read title, description, author, source, and base/head context for the change under review.',
+    parameters: getChangeMetadataInputSchema,
   }),
   getChangedFiles: zodResponsesFunction({
     name: 'getChangedFiles',
     description:
-      'List files changed by the pull request before deciding which implementations or tests need inspection.',
+      'List files changed by this review before deciding which implementations or tests need inspection.',
     parameters: getChangedFilesInputSchema,
   }),
   getFileContent: zodResponsesFunction({

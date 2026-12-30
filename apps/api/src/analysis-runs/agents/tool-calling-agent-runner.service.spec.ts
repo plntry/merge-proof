@@ -12,15 +12,14 @@ describe('ToolCallingAgentRunner', () => {
   const context = {
     analysisRunId: 'analysis-run-id',
     agentRunId: 'agent-run-id',
-    repository: 'merge-proof',
-    pullRequestNumber: 42,
+    changeContext: { source: 'pull_request' as const, repository: 'merge-proof', pullRequestNumber: 42 },
   };
   const config = {
     agentType: 'requirements' as const,
     promptVersion: 'requirements-v1',
     instructions: 'Requirements-specific instructions',
     allowedTools: [
-      'getPRMetadata',
+      'getChangeMetadata',
       'getChangedFiles',
       'getFileContent',
       'searchRepository',
@@ -49,13 +48,11 @@ describe('ToolCallingAgentRunner', () => {
     parse
       .mockResolvedValueOnce(
         fakeToolResponse('response-1', 'call-1', 'getChangedFiles', {
-          repository: 'merge-proof',
-          pullRequestNumber: 42,
+          
         }),
       )
       .mockResolvedValueOnce(
         fakeToolResponse('response-2', 'call-2', 'getFileContent', {
-          repository: 'merge-proof',
           path: 'src/reviews/reviews.service.ts',
         }),
       )
@@ -79,8 +76,7 @@ describe('ToolCallingAgentRunner', () => {
         analysisRunId: 'analysis-run-id',
         agentRunId: 'agent-run-id',
         agentType: 'requirements',
-        repository: 'merge-proof',
-        pullRequestNumber: 42,
+        changeContext: context.changeContext,
       },
       'getChangedFiles',
       expect.any(String),
@@ -153,10 +149,9 @@ describe('ToolCallingAgentRunner', () => {
         fakeToolResponse(
           `response-${index}`,
           `call-${index}`,
-          'getPRMetadata',
+          'getChangeMetadata',
           {
-            repository: 'merge-proof',
-            pullRequestNumber: 42,
+            
           },
         ),
       );

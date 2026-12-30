@@ -17,8 +17,7 @@ describe('specialized agents', () => {
     const context = {
       analysisRunId: 'analysis-run-id',
       agentRunId: 'agent-run-id',
-      repository: 'merge-proof',
-      pullRequestNumber: 42,
+      changeContext: { source: 'pull_request' as const, repository: 'merge-proof', pullRequestNumber: 42 },
     };
 
     await Promise.all(agents.map((agent) => agent.run(context)));
@@ -36,7 +35,7 @@ describe('specialized agents', () => {
       'tests',
     ]);
     expect(new Set(configs.map((config) => config.instructions)).size).toBe(4);
-    expect(configs[2].allowedTools).not.toContain('getPRMetadata');
+    expect(configs[2].allowedTools).not.toContain('getChangeMetadata');
     expect(configs.map((config) => config.promptVersion)).toEqual([
       'requirements-v1',
       'security-v1',
